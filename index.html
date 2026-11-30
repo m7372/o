@@ -910,6 +910,8 @@
   }
 
   video.addEventListener("play", () => {
+    closeDrawer();
+    episodesModal.classList.remove("open");
     playIcon.style.display = "none"; pauseIcon.style.display = "block";
     centerLogo.style.opacity = "0"; centerLogo.style.pointerEvents = "none";
     centerControls.classList.remove("hidden-init"); bottomBar.classList.remove("hidden-init");
@@ -1990,8 +1992,11 @@
   </script>
 
   <style>
-    #pwaInstallButton{display:flex;align-items:center;gap:8px;position:fixed;z-index:99999;top:calc(env(safe-area-inset-top,0px) + 12px);left:14px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:#e50914;color:#fff;padding:10px 15px;font:600 14px system-ui,sans-serif;box-shadow:0 4px 18px #0009;display:none;cursor:pointer;min-height:42px}
+    #pwaInstallButton{display:none;align-items:center;justify-content:center;position:fixed;z-index:99999;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;width:42px;height:42px;padding:0;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:#e50914;color:#fff;box-shadow:0 3px 14px #0009;cursor:pointer;animation:installPop .25s ease-out}
+    #pwaInstallButton img{width:22px;height:22px;object-fit:contain}
+    #pwaInstallButton span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
     #pwaInstallButton:focus-visible{outline:3px solid #fff;outline-offset:3px}
+    @keyframes installPop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
     #pwaInstallHint{position:fixed;z-index:100000;inset:auto 14px calc(env(safe-area-inset-bottom,0px) + 14px);background:#191919;color:#fff;border:1px solid #444;border-radius:14px;padding:14px 16px;font:14px/1.6 system-ui,sans-serif;display:none;text-align:center;box-shadow:0 8px 30px #000b}
     #pwaInstallHint button{margin-top:8px;border:0;border-radius:8px;background:#e50914;color:white;padding:8px 18px;font:inherit}
   </style>
@@ -2008,9 +2013,10 @@
     let installPrompt=null;
     const isStandalone=window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;
     const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
-    if(!isStandalone) btn.style.display='block';
-    window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;btn.style.display='block';});
-    window.addEventListener('appinstalled',()=>{btn.style.display='none';installPrompt=null;});
+    let installWindowOpen=!isStandalone;
+    if(installWindowOpen){btn.style.display='flex';window.setTimeout(()=>{installWindowOpen=false;btn.style.display='none';},10000);}
+    window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
+    window.addEventListener('appinstalled',()=>{btn.style.display='none';installPrompt=null;installWindowOpen=false;});
     btn.addEventListener('click',async()=>{
       if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}
       hintText.textContent=isIOS?'لتثبيت التطبيق على الآيفون: اضغط زر المشاركة في Safari ثم اختر «إضافة إلى الشاشة الرئيسية».':'إذا لم يظهر خيار التثبيت، افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».';
