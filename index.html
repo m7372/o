@@ -311,6 +311,28 @@
     @media (orientation: landscape) {
       #videoFitBtn { display: flex; }
     }
+
+    /* عند تشغيل الفيديو تُخفى قائمة المحتوى تماماً على الكمبيوتر وكل الأجهزة */
+    body.video-playing #drawer:not(.open),
+    body.video-playing #drawerBackdrop:not(.open) {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    /* عرض المشغل وحده عند تدوير الهاتف أفقياً، بما في ذلك Safari على iPhone */
+    @media screen and (orientation: landscape) and (max-height: 600px) {
+      html, body { width:100%; height:100%; overflow:hidden !important; }
+      #appContainer {
+        position:fixed !important; inset:0 !important;
+        width:100% !important; height:100% !important;
+        height:100dvh !important; max-width:none !important;
+        z-index:9990; overflow:hidden !important;
+      }
+      #videoWrapper { width:100% !important; height:100% !important; min-width:0; }
+      body.video-playing #drawer,
+      body.video-playing #drawerBackdrop { display:none !important; }
+    }
   
     /* New Controls for Servers & Quality */
     .header-actions {
@@ -910,6 +932,7 @@
   }
 
   video.addEventListener("play", () => {
+    document.body.classList.add("video-playing");
     closeDrawer();
     episodesModal.classList.remove("open");
     playIcon.style.display = "none"; pauseIcon.style.display = "block";
@@ -1089,6 +1112,7 @@
 
   // Drawer: unified open/close behavior on desktop and mobile
   function openDrawer() {
+    document.body.classList.remove("video-playing");
     drawer.classList.add("open");
     drawerBackdrop.classList.add("open");
     drawer.setAttribute("aria-hidden", "false");
@@ -1101,7 +1125,8 @@
   toggleDrawerBtn.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    openDrawer();
+    if (drawer.classList.contains("open")) closeDrawer();
+    else openDrawer();
   });
   closeDrawerBtn.addEventListener("click", (event) => {
     event.preventDefault();
@@ -1263,7 +1288,9 @@
       const isLandscape = window.innerWidth > window.innerHeight;
       
       if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
+        const fullscreenTarget = document.getElementById("appContainer") || document.documentElement;
+        if (fullscreenTarget.requestFullscreen) await fullscreenTarget.requestFullscreen();
+        else if (video.webkitEnterFullscreen) { video.webkitEnterFullscreen(); }
         if (screen.orientation && screen.orientation.lock) {
           await screen.orientation.lock("landscape").catch(() => {});
         }
@@ -1281,8 +1308,9 @@
         }
       }
     } catch (e) {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-      else document.exitFullscreen().catch(() => {});
+      const fullscreenTarget = document.getElementById("appContainer") || document.documentElement;
+      if (!document.fullscreenElement && fullscreenTarget.requestFullscreen) fullscreenTarget.requestFullscreen().catch(() => {});
+      else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     }
     
     setTimeout(() => { isTransitioning = false; updateFitButtonVisibility(); }, 500);
