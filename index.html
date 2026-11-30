@@ -297,9 +297,8 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .empty-state { grid-column: 1 / -1; text-align: center; padding: 40px 10px; color: #777; font-size: 14px; }
 
+    /* تبقى القائمة الجانبية قابلة للفتح والإغلاق على الكمبيوتر أيضاً */
     @media (min-width: 900px) {
-      #drawer { position: relative; transform: none !important; box-shadow: none; }
-      #drawerBackdrop { display: none !important; }
       #itemsContainer { grid-template-columns: repeat(3, 1fr); }
     }
 
@@ -629,7 +628,7 @@
 
     <div id="drawerBackdrop"></div>
 
-    <div id="drawer">
+    <div id="drawer" aria-hidden="true">
       <div class="drawer-header">
         <div class="drawer-top-row">
           <div class="drawer-title"><span>🎬</span> <span dir="ltr">Alameeere <span class="live-badge">Live</span></span></div>
@@ -1081,11 +1080,23 @@
   });
 
   // Drawer
-  function openDrawer() { drawer.classList.add("open"); drawerBackdrop.classList.add("open"); }
-  function closeDrawer() { drawer.classList.remove("open"); drawerBackdrop.classList.remove("open"); }
+  function openDrawer() {
+    drawer.classList.add("open");
+    drawerBackdrop.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+    closeDrawerBtn.focus({ preventScroll: true });
+  }
+  function closeDrawer() {
+    drawer.classList.remove("open");
+    drawerBackdrop.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+  }
   toggleDrawerBtn.addEventListener("click", openDrawer);
   closeDrawerBtn.addEventListener("click", closeDrawer);
   drawerBackdrop.addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && drawer.classList.contains("open")) closeDrawer();
+  });
   centerLogo.addEventListener("click", () => { if (!activeMedia) openDrawer(); });
 
   // Favorites
